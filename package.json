@@ -1,0 +1,540 @@
+{
+  "name": "code-voice-explainer",
+  "displayName": "Code Voice Explainer",
+  "description": "Voice-first VS Code coding agent: Markdown answers with code blocks and clickable file:line references; offline Hindi/English speech.",
+  "version": "0.5.0",
+  "publisher": "local-dev",
+  "engines": {
+    "vscode": "^1.99.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/local-dev/code-voice-explainer.git"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.js",
+    "test:python": "if [ -x .venv/bin/python ]; then .venv/bin/python -m unittest discover -s python -p 'test_*.py'; else python3 -m unittest discover -s python -p 'test_*.py'; fi",
+    "test:all": "npm run test && npm run test:python"
+  },
+  "dependencies": {
+    "@microsoft/copilot-sdk": "^2.0.14",
+    "ignore": "^7.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/vscode": "^1.99.0",
+    "typescript": "^5.4.5"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "panel": [
+        {
+          "id": "codeVoice-panel",
+          "title": "Code Voice",
+          "icon": "media/mic.svg"
+        }
+      ],
+      "activitybar": [
+        {
+          "id": "codeVoice-sidebar",
+          "title": "Code Voice",
+          "icon": "media/mic.svg"
+        }
+      ]
+    },
+    "views": {
+      "codeVoice-panel": [
+        {
+          "type": "webview",
+          "id": "codeVoice.assistant",
+          "name": "AI Assistant"
+        }
+      ],
+      "codeVoice-sidebar": [
+        {
+          "type": "webview",
+          "id": "codeVoice.sidebar",
+          "name": "AI Assistant"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "codeVoice.open",
+        "title": "Code Voice: Open Explainer"
+      },
+      {
+        "command": "codeVoice.reindex",
+        "title": "Code Voice: Reindex Workspace"
+      },
+      {
+        "command": "codeVoice.setApiKey",
+        "title": "Code Voice: Set LLM API Key"
+      },
+      {
+        "command": "codeVoice.deleteApiKey",
+        "title": "Code Voice: Delete OpenRouter API Key"
+      },
+      {
+        "command": "codeVoice.settings",
+        "title": "Code Voice: Open Settings"
+      },
+      {
+        "command": "codeVoice.toggleSettings",
+        "title": "Code Voice: Toggle Settings",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "codeVoice.voices",
+        "title": "Code Voice: List Offline Voices"
+      },
+      {
+        "command": "codeVoice.signIn",
+        "title": "Code Voice: Sign in with Google"
+      },
+      {
+        "command": "codeVoice.signOut",
+        "title": "Code Voice: Sign out of Google"
+      },
+      {
+        "command": "codeVoice.authStatus",
+        "title": "Code Voice: Check Auth Status"
+      },
+      {
+        "command": "codeVoice.saveApiKey",
+        "title": "Code Voice: Save API Key for Provider"
+      },
+      {
+        "command": "codeVoice.signInGemini",
+        "title": "Code Voice: Sign in with Gemini (Google OAuth)"
+      },
+      {
+        "command": "codeVoice.backendStart",
+        "title": "Code Voice: Start Backend"
+      },
+      {
+        "command": "codeVoice.backendStop",
+        "title": "Code Voice: Stop Backend"
+      },
+      {
+        "command": "codeVoice.backendStatus",
+        "title": "Code Voice: Backend Status"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "codeVoice.toggleSettings",
+          "when": "view == codeVoice.assistant || view == codeVoice.sidebar",
+          "group": "navigation"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Code Voice",
+      "properties": {
+        "codeVoice.maxFiles": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 10000,
+          "description": "Index limit; 0 means unlimited. Exclusions still apply."
+        },
+        "codeVoice.maxFileBytes": {
+          "type": "number",
+          "default": 0,
+          "minimum": 0,
+          "maximum": 1000000,
+          "description": "Index limit; 0 means unlimited. Exclusions still apply."
+        },
+        "codeVoice.contextCharacters": {
+          "type": "number",
+          "default": 40000,
+          "minimum": 2000,
+          "maximum": 100000
+        },
+        "codeVoice.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Additional root-relative gitignore patterns. Never send sensitive source files."
+        },
+        "codeVoice.llm.provider": {
+          "type": "string",
+          "enum": [
+            "openrouter",
+            "ollama",
+            "custom",
+            "claude",
+            "copilot",
+            "codex",
+            "groq"
+          ],
+          "enumDescriptions": [
+            "OpenRouter cloud API (needs API key).",
+            "Local Ollama server (no API key needed).",
+            "Custom OpenAI-compatible endpoint (optional API key).",
+            "Claude Anthropic API (API key).",
+            "GitHub Copilot subscription via GitHub sign-in.",
+            "OpenAI API (API key).",
+            "GroqCloud OpenAI-compatible API (API key)."
+          ],
+          "default": "openrouter",
+          "scope": "application",
+          "description": "LLM provider to use for code explanations."
+        },
+        "codeVoice.llm.model": {
+          "type": "string",
+          "default": "openrouter/auto",
+          "description": "Model ID for the selected provider.",
+          "scope": "application"
+        },
+        "codeVoice.speech.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python executable in your speech virtual environment. Empty uses python3 (python on Windows)."
+        },
+        "codeVoice.speech.mode": {
+          "type": "string",
+          "enum": [
+            "offline",
+            "local-whisper",
+            "openrouter"
+          ],
+          "enumDescriptions": [
+            "Local Vosk speech-to-text and pyttsx3 playback (no internet needed for audio).",
+            "Local faster-Whisper speech-to-text (offline, GPU/CPU, no API key).",
+            "Cloud speech-to-text via OpenRouter (needs API key and internet; mic audio is sent to the transcription API)."
+          ],
+          "default": "offline",
+          "scope": "machine",
+          "description": "How microphone recordings are transcribed. OpenRouter mode still captures audio locally, then sends WAV to the transcription endpoint."
+        },
+        "codeVoice.speech.whisperModelSize": {
+          "type": "string",
+          "enum": [
+            "tiny",
+            "base",
+            "small",
+            "medium",
+            "large-v3"
+          ],
+          "default": "base",
+          "scope": "machine",
+          "description": "Whisper model size for local-whisper mode. Larger = more accurate but slower."
+        },
+        "codeVoice.speech.whisperDevice": {
+          "type": "string",
+          "enum": [
+            "cpu",
+            "cuda"
+          ],
+          "default": "cpu",
+          "scope": "machine",
+          "description": "Device for Whisper inference. Use 'cuda' for NVIDIA GPU acceleration."
+        },
+        "codeVoice.speech.whisperComputeType": {
+          "type": "string",
+          "enum": [
+            "int8",
+            "float16",
+            "float32"
+          ],
+          "default": "int8",
+          "scope": "machine",
+          "description": "Compute type for Whisper. 'int8' is fastest on CPU, 'float16' for GPU."
+        },
+        "codeVoice.speech.cloudModel": {
+          "type": "string",
+          "default": "openai/whisper-large-v3-turbo",
+          "scope": "machine",
+          "description": "OpenRouter speech-to-text model ID used when codeVoice.speech.mode is openrouter. Use a :free model ID for zero cost where available."
+        },
+        "codeVoice.speech.cloudBaseUrl": {
+          "type": "string",
+          "default": "https://openrouter.ai/api/v1/audio/transcriptions",
+          "scope": "machine",
+          "description": "OpenAI-compatible transcription endpoint used when codeVoice.speech.mode is openrouter."
+        },
+        "codeVoice.speech.refineTranscript": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Clean up speech-to-text output with an LLM pass (punctuation, capitalization, filler removal) before showing the transcript. Falls back to the raw transcript if the API call fails."
+        },
+        "codeVoice.speech.refineModel": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Model used to refine transcripts. Empty uses codeVoice.llm.model. A fast or reasoning model works well here."
+        },
+        "codeVoice.speech.englishModelPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to an extracted offline Vosk English model."
+        },
+        "codeVoice.speech.hindiModelPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Absolute path to an extracted offline Vosk Hindi model."
+        },
+        "codeVoice.speech.voskModelSize": {
+          "type": "string",
+          "enum": [
+            "small",
+            "large"
+          ],
+          "enumDescriptions": [
+            "Small Vosk models (~50 MB each, faster download).",
+            "Large Vosk models (~1.5 GB each, more accurate)."
+          ],
+          "default": "small",
+          "scope": "machine",
+          "description": "Vosk offline model size for English and Hindi speech-to-text."
+        },
+        "codeVoice.speech.englishVoiceId": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional pyttsx3 voice ID. Empty selects an installed English voice."
+        },
+        "codeVoice.speech.hindiVoiceId": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Optional pyttsx3 voice ID. Empty selects an installed Hindi voice."
+        },
+        "codeVoice.speech.rate": {
+          "type": "number",
+          "default": 165,
+          "minimum": 80,
+          "maximum": 300,
+          "description": "Offline speech rate in words per minute."
+        },
+        "codeVoice.speech.microphoneIndex": {
+          "type": "integer",
+          "default": -1,
+          "minimum": -1,
+          "scope": "machine",
+          "description": "PyAudio input device index, or -1 for the default microphone."
+        },
+        "codeVoice.speech.vadEnabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Automatically stop recording when speech ends (Voice Activity Detection). When off, recording runs for the full duration or until manually stopped."
+        },
+        "codeVoice.speech.vadGraceMs": {
+          "type": "integer",
+          "default": 800,
+          "minimum": 200,
+          "maximum": 3000,
+          "scope": "machine",
+          "description": "Grace period in ms after speech ends before stopping. Longer values tolerate pauses within a sentence."
+        },
+        "codeVoice.speech.vadMinSpeechMs": {
+          "type": "integer",
+          "default": 300,
+          "minimum": 100,
+          "maximum": 2000,
+          "scope": "machine",
+          "description": "Minimum speech duration in ms before VAD can trigger. Prevents stopping on brief noise."
+        },
+        "codeVoice.speech.vadMaxSilenceMs": {
+          "type": "integer",
+          "default": 1500,
+          "minimum": 500,
+          "maximum": 5000,
+          "scope": "machine",
+          "description": "Maximum silence duration in ms after speech before stopping. Shorter values stop faster after speech ends."
+        },
+        "codeVoice.speech.recordingSeconds": {
+          "type": "integer",
+          "default": 30,
+          "minimum": 3,
+          "maximum": 60,
+          "description": "Maximum recording duration. Press the mic again to stop and transcribe; Cancel discards audio."
+        },
+        "codeVoice.llm.apiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "markdownDescription": "API key for the selected provider. Required for OpenRouter, optional for Ollama/custom endpoints. Stored as plain text in settings.json and excluded from Settings Sync. Leave empty to use the encrypted key saved with **Code Voice: Set LLM API Key**."
+        },
+        "codeVoice.llm.baseUrl": {
+          "type": "string",
+          "default": "https://openrouter.ai/api/v1/chat/completions",
+          "description": "Base URL for OpenAI-compatible chat completions endpoint. For Ollama use http://localhost:11434/v1/chat/completions.",
+          "scope": "application"
+        },
+        "codeVoice.llm.fallbackModels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Optional ordered fallback model IDs for the selected provider. Used only when the primary model returns 429/503 or is unavailable. The router never switches providers unless cross-provider fallback is explicitly enabled."
+        },
+        "codeVoice.llm.crossProvider": {
+          "type": "string",
+          "default": "",
+          "description": "Optional fallback provider ID (for example ollama) used only when codeVoice.llm.crossEnabled is true and the fallback provider is fully configured."
+        },
+        "codeVoice.llm.crossEnabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Allow the model router to fall back to codeVoice.llm.crossProvider after every model in the selected provider is unavailable. Disabled by default to prevent silent provider switching."
+        },
+        "codeVoice.backend.enabled": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Use the local coding agent for workspace-aware chat, code changes, and approved commands."
+        },
+        "codeVoice.backend.baseUrl": {
+          "type": "string",
+          "default": "http://127.0.0.1:8765",
+          "scope": "machine",
+          "description": "Local FastAPI coding agent URL. The extension starts it automatically when needed."
+        },
+        "codeVoice.backend.ipcSecret": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "ignoreSync": true,
+          "description": "Optional IPC secret for an externally managed backend. The extension generates and stores a local secret automatically when empty."
+        },
+        "codeVoice.backend.timeoutMs": {
+          "type": "number",
+          "default": 120000,
+          "minimum": 1000,
+          "scope": "machine",
+          "description": "Timeout in milliseconds for backend chat streams."
+        },
+        "codeVoice.auth.googleClientId": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "description": "Google OAuth 2.0 client ID for optional PKCE sign-in (Gemini/Google Cloud). Leave empty to use API-key authentication."
+        },
+        "codeVoice.auth.oauthRedirectUri": {
+          "type": "string",
+          "default": "http://127.0.0.1/oauth/callback",
+          "scope": "application",
+          "description": "Authorized redirect URI for Google OAuth PKCE. It must match the entry registered in the Google Cloud console."
+        },
+        "codeVoice.auth.provider": {
+          "type": "string",
+          "enum": [
+            "gemini",
+            "claude",
+            "codex",
+            "openrouter",
+            "copilot",
+            "groq"
+          ],
+          "default": "gemini",
+          "scope": "application",
+          "description": "Authentication provider. GitHub Copilot uses subscription sign-in; other providers use API keys."
+        },
+        "codeVoice.auth.claudeApiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "markdownDescription": "Anthropic API key for Claude. Stored encrypted in VS Code SecretStorage."
+        },
+        "codeVoice.auth.codexApiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "markdownDescription": "OpenAI API key for Codex. Stored encrypted in VS Code SecretStorage."
+        },
+        "codeVoice.auth.openrouterApiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "markdownDescription": "OpenRouter API key. Stored encrypted in VS Code SecretStorage."
+        },
+        "codeVoice.auth.groqApiKey": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "ignoreSync": true,
+          "markdownDescription": "Groq API key. Stored encrypted in VS Code SecretStorage."
+        },
+        "codeVoice.voice.sampleRate": {
+          "type": "number",
+          "default": 16000,
+          "minimum": 8000,
+          "maximum": 48000,
+          "scope": "machine",
+          "description": "Sample rate of microphone frames sent to the voice backend."
+        },
+        "codeVoice.voice.stt": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "vosk",
+            "fake"
+          ],
+          "default": "auto",
+          "scope": "machine",
+          "description": "Speech-to-text adapter for voice mode. auto uses Vosk when a model path is configured, otherwise the fake adapter for smoke tests."
+        },
+        "codeVoice.voice.vadMaxSilenceMs": {
+          "type": "number",
+          "default": 1500,
+          "minimum": 300,
+          "scope": "machine",
+          "description": "Silence in milliseconds before the backend finalizes a voice turn."
+        },
+        "codeVoice.backend.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Python executable used to start the backend when codeVoice.backend.autoStart is true. Empty uses python3 (python on Windows)."
+        },
+        "codeVoice.backend.startupTimeoutMs": {
+          "type": "number",
+          "default": 20000,
+          "minimum": 1000,
+          "scope": "machine",
+          "description": "Timeout in milliseconds for waiting for the backend health endpoint after auto-start."
+        },
+        "codeVoice.backend.autoStart": {
+          "type": "boolean",
+          "default": true,
+          "scope": "machine",
+          "description": "Start the local coding backend automatically for chat requests. An auto-started backend is stopped when the extension deactivates."
+        }
+      }
+    }
+  },
+  "activationEvents": [
+    "onStartupFinished"
+  ]
+}

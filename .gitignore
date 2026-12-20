@@ -1,0 +1,10 @@
+node_modules/
+*.vsix
+.env*
+!.env.example
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+dist/
+code-voice-explainer-0.4.1.vsix

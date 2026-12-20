@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Code Voice Assistant</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <main>
+    <header>
+      <div><span class="eyebrow">YOUR WORKSPACE ASSISTANT</span>
+        <h1>Code Voice <span class="badge">AI</span></h1>
+      </div>
+      <div class="header-actions">
+        <button id="account" class="icon-btn" aria-label="Account / sign in" title="Sign in with GitHub Copilot or configure provider keys"><svg class="account-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></button>
+        <button id="settings" class="icon-btn" aria-label="Settings" title="Settings"><svg class="gear-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1.82.33 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82 1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.82-.33a1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09a1.65 1.65 0 0 0-1.51-1z"></path></svg></button>
+      </div>
+    </header>
+    <section id="account-panel" hidden aria-label="Account">
+      <div class="account-section">
+        <div class="account-row"><span>Provider</span>
+          <select id="auth-provider" class="pill-select" aria-label="Auth provider">
+            <option value="gemini">Gemini (Google OAuth)</option>
+            <option value="copilot">GitHub Copilot (subscription)</option>
+            <option value="claude">Claude (Anthropic API key)</option>
+            <option value="codex">Codex / OpenAI (API key)</option>
+            <option value="openrouter">OpenRouter (API key)</option>
+            <option value="groq">Groq (API key)</option>
+          </select>
+        </div>
+        <div id="auth-key-row" class="account-row"><span>API Key</span>
+          <input id="auth-api-key" type="password" class="pill-input" aria-label="API key" placeholder="Paste API key…">
+          <button id="auth-save-key" class="secondary">Save</button>
+        </div>
+        <div class="account-row"><span>Status</span>
+          <span id="auth-status" class="muted" role="status">Not signed in</span>
+        </div>
+        <div class="account-actions">
+          <button id="auth-sign-in" class="primary">Sign in</button>
+          <button id="auth-sign-out" class="secondary" style="display:none;">Sign out</button>
+        </div>
+        <p class="notice">GitHub Copilot uses your signed-in GitHub account and active Copilot subscription. Claude, Codex, and OpenRouter use provider API keys stored in VS Code SecretStorage.</p>
+      </div>
+    </section>
+    <section id="settings-panel" hidden aria-label="Settings">
+      <div class="setup-row"><span>Speech-to-text</span>
+        <select id="speech-mode" aria-label="Speech to text mode">
+          <option value="offline">Offline (Vosk)</option>
+          <option value="local-whisper">Local Whisper (faster-whisper)</option>
+          <option value="openrouter">OpenRouter cloud</option>
+        </select>
+        <label><input id="refine" type="checkbox" checked> Refine transcript with AI</label>
+        <label><input id="autoplay" type="checkbox" checked> Read answers aloud</label>
+        <label><input id="auto-send" type="checkbox" checked> Send voice commands automatically</label>
+      </div>
+      <div class="setup-row"><span>Speech model</span>
+        <select id="speech-model" class="pill-select" aria-label="Speech model">
+          <option value="">Default for mode</option>
+        </select>
+      </div>
+      <div class="provider-keys">
+        <h2>Provider API keys</h2>
+        <p class="muted">Keys are encrypted in VS Code SecretStorage and are never shown again after saving.</p>
+        <div class="provider-key-row"><label for="provider-key-claude">Claude</label><input id="provider-key-claude" type="password" class="pill-input" placeholder="Anthropic API key"><span id="provider-key-status-claude" class="muted">Not set</span><button data-save-provider="claude" class="secondary">Save</button><button data-clear-provider="claude" class="secondary">Clear</button></div>
+        <div class="provider-key-row"><label for="provider-key-codex">Codex / OpenAI</label><input id="provider-key-codex" type="password" class="pill-input" placeholder="OpenAI API key"><span id="provider-key-status-codex" class="muted">Not set</span><button data-save-provider="codex" class="secondary">Save</button><button data-clear-provider="codex" class="secondary">Clear</button></div>
+        <div class="provider-key-row"><label for="provider-key-openrouter">OpenRouter</label><input id="provider-key-openrouter" type="password" class="pill-input" placeholder="OpenRouter API key"><span id="provider-key-status-openrouter" class="muted">Not set</span><button data-save-provider="openrouter" class="secondary">Save</button><button data-clear-provider="openrouter" class="secondary">Clear</button></div>
+        <div class="provider-key-row"><label for="provider-key-groq">Groq</label><input id="provider-key-groq" type="password" class="pill-input" placeholder="Groq API key"><span id="provider-key-status-groq" class="muted">Not set</span><button data-save-provider="groq" class="secondary">Save</button><button data-clear-provider="groq" class="secondary">Clear</button></div>
+        <div class="provider-key-row"><label for="provider-key-custom">Custom endpoint</label><input id="provider-key-custom" type="password" class="pill-input" placeholder="Optional endpoint key"><span id="provider-key-status-custom" class="muted">Not set</span><button data-save-provider="custom" class="secondary">Save</button><button data-clear-provider="custom" class="secondary">Clear</button></div>
+      </div>
+      <div class="setup-row"><span id="model-status" role="status">Checking offline models…</span><button
+          id="retry-models">Retry model setup</button></div>
+      <p id="index-status" class="muted" role="status">Indexing workspace…</p>
+        <p class="notice">Speech runs locally with Python. Cloud speech and transcript refinement use configured API provider credentials.
+        Audio stays on this computer.</p>
+      <div class="controls"><button id="key">Save encrypted key</button><button id="browser">Open browser
+          panel</button><button id="open-native-settings">Open VS Code settings</button>
+      </div>
+    </section>
+    <div id="key-warning" class="warning-banner" hidden>
+      <strong>API Key Missing:</strong> Please configure your LLM API key before asking questions.
+      <button id="warning-set-key" class="secondary">Set Key</button>
+    </div>
+    <section id="chat" role="log" aria-label="Chat messages" aria-live="polite">
+      <div id="welcome" class="welcome">
+        <div class="spark">✦</div>
+        <h2>Let's explore your code</h2>
+        <p>Speak or type a task: “Ek todo app banao”, “Find and fix this error”, or “Mujhe login bug fix kar do”. Works in Hindi, English, and Hinglish.</p>
+      </div>
+      <div id="thinking-indicator" class="thinking-indicator" hidden>
+        <div class="thinking-dots">
+          <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+        </div>
+        <span class="thinking-text">Code Voice is thinking…</span>
+      </div>
+    </section>
+    <p id="status" class="status-line" role="status" aria-live="polite"></p>
+    <section class="pill-composer" aria-label="Compose a question">
+      <label class="sr-only" for="question">Question or editable transcript</label>
+      <textarea id="question" class="composer-textarea" rows="1" maxlength="8000" placeholder="Describe what to build or fix — Hindi, English, or Hinglish…"></textarea>
+      <div class="composer-footer">
+        <div class="toolbar-left">
+          <div class="model-pill">
+            <select id="model" class="pill-select" title="Model" aria-label="Model">
+              <option value="">Models</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 5 5" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+          <div class="model-pill">
+            <select id="language" class="pill-select">
+              <option value="auto">Auto</option>
+              <option value="en-US">en</option>
+              <option value="hi-IN">hi</option>
+            </select>
+            <svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button id="record" class="icon-btn" aria-label="Speak a coding command" aria-pressed="false"
+            title="Speak a coding command in Hindi, English, or Hinglish"><svg class="mic-icon" viewBox="0 0 24 24"
+              aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round" width="16" height="16">
+              <rect x="9" y="2" width="6" height="13" rx="3" />
+              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8" />
+            </svg></button>
+          <button id="record-stop" class="action-circle-btn stop-mode" disabled aria-label="Stop recording and send"
+            title="Stop recording and send" style="display: none;"><svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"
+              stroke="none" width="14" height="14">
+              <rect x="5" y="5" width="14" height="14" rx="3" />
+            </svg></button>
+          <button id="ask" class="action-circle-btn" aria-label="Send question" title="Send question"><svg
+              class="send-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16">
+              <line x1="12" y1="19" x2="12" y2="5"></line>
+              <polyline points="5 12 12 5 19 12"></polyline>
+            </svg></button>
+          <button id="stop" class="action-circle-btn stop-mode" disabled aria-label="Cancel or Stop"
+            title="Cancel or Stop"><svg class="stop-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"
+              stroke="none" width="12" height="12">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg></button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+
+</html>
